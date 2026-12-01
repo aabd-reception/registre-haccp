@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Registres HACCP — Adagio Access Brussels Delta</title>
+<!-- Page fixe (GitHub Pages) : lit le registre de réception via le relais Apps Script SANS cookies,
+     ce qui évite l'erreur Google « Impossible d'ouvrir le fichier » quand plusieurs comptes sont connectés.
+     Aucune donnée n'est stockée ici : tout vient du relais à chaque ouverture. -->
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#F4F6F9;font-family:Arial,Helvetica,sans-serif;color:#1D2733;font-size:15px;line-height:1.45}
+  .page{max-width:980px;margin:0 auto;padding:14px}
+  nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  nav a{flex:1 1 200px;text-align:center;text-decoration:none;font-weight:bold;padding:11px 12px;border-radius:8px;border:2px solid #1D5675;color:#1D5675;background:#fff}
+  nav a.actif{background:#1D5675;color:#fff}
+  .etat{background:#fff;border:1px solid #DDE3EA;border-radius:10px;padding:18px 16px;margin-bottom:12px}
+  .etat h2{margin:0 0 8px;font-size:17px}
+  .aide{border-left:4px solid #9A5200;background:#FFF6EA;padding:9px 12px;border-radius:4px;font-size:14px;margin:10px 0}
+  .bouton{display:inline-block;background:#1D5675;color:#fff;text-decoration:none;padding:11px 16px;border-radius:8px;font-weight:bold}
+  .info{font-size:13px;color:#5A6675}
+  @media print{nav,.noprint{display:none}body{background:#fff}}
+</style>
+<style id="css-registre"></style>
+</head>
+<body>
+<div class="page">
+  <nav class="noprint">
+    <a id="onglet-rec" href="./">Réception des marchandises</a>
+    <a id="onglet-pdj" href="./?vue=pdj">Petit-déjeuner &amp; hygiène</a>
+  </nav>
+  <main id="contenu">
+    <div class="etat"><h2>Chargement du registre…</h2><p class="info">Quelques secondes. Le registre est lu en direct à chaque ouverture.</p></div>
+  </main>
+</div>
+<script>
+(function () {
+  var RELAIS = 'https://script.google.com/macros/s/AKfycbyIc24Lc7Kxf6ruKNF7gUvNXSuMTW5xDvIr_QVYjoPoovUcgRDrJSrLSxC1oCunFLMSBQ/exec';
+  var TABLEAU_PDJ = 'https://script.google.com/macros/s/AKfycbz2QipfEbW9yGOHM_SLLUS1gHBnS-RTDBwIwEx8sbhjbYLdNtw0RH_nXXAXBsNzpLUMRw/exec';
+  var params = new URLSearchParams(location.search);
+  var contenu = document.getElementById('contenu');
+  var base = location.origin + location.pathname;
+  var AIDE_GOOGLE =
+    '<div class="aide"><b>Si Google affiche « Impossible d\'ouvrir le fichier pour le moment »</b> : ce message apparaît quand plusieurs comptes Google sont connectés dans le navigateur. ' +
+    'Ouvrez le lien dans un onglet de <b>navigation privée</b> (Chrome : ⋮ › Nouvel onglet de navigation privée · Safari : Onglets › Privé), ou depuis un navigateur sans compte Google.</div>';
+
+  if (params.get('vue') === 'pdj') {
+    document.getElementById('onglet-pdj').className = 'actif';
+    document.title = 'Registre petit-déjeuner & hygiène — Adagio Access Brussels Delta';
+    contenu.innerHTML =
+      '<div class="etat"><h2>Registre petit-déjeuner &amp; hygiène</h2>' +
+      '<p>Relevés de températures (frigos, congélateurs, buffet chaud et froid, lave-vaisselle), nettoyages de fin de service et périodiques, écarts et actions correctives, ' +
+      'pertes et surplus, engagements hygiène signés par le personnel. Tenu chaque jour sur le smartphone de service du petit-déjeuner.</p>' +
+      '<p><a class="bouton" href="./pdj/">Ouvrir le registre PDJ</a></p>' +
+      '<p class="info">Si la page ne se charge pas : <a href="' + TABLEAU_PDJ + '">lien direct Google</a>.</p>' + AIDE_GOOGLE +
+      '<p class="info">Le registre complet (Google Sheet « Registre PDJ &amp; hygiène — AABD ») et les rapports PDF de chaque service sont aussi consultables sur le PC du bureau de la réception.</p></div>';
+    return;
+  }
+
+  document.getElementById('onglet-rec').className = 'actif';
+  var id = params.get('id');
+  var url = RELAIS + '?format=json&base=' + encodeURIComponent(base) + (id ? '&id=' + encodeURIComponent(id) : '');
+  var echec = function () {
+    contenu.innerHTML =
+      '<div class="etat"><h2>Le registre ne répond pas pour le moment</h2>' +
+      '<p>Vérifiez la connexion internet puis <a href="' + location.href + '">rechargez la page</a>.</p>' +
+      '<p>Vous pouvez aussi ouvrir le <a href="' + RELAIS + (id ? '?id=' + encodeURIComponent(id) : '') + '">lien direct Google</a>.</p>' + AIDE_GOOGLE +
+      '<p class="info">À la réception, le registre est également consultable sur le PC du bureau (Google Sheet « Registre HACCP — AABD ») et dans les mails [HACCP] de la boîte de la réception.</p></div>';
+  };
+  var minuteur = setTimeout(echec, 30000);
+  fetch(url, { credentials: 'omit', cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      clearTimeout(minuteur);
+      if (!j || !j.ok) return echec();
+      document.getElementById('css-registre').textContent = j.css;
+      document.title = j.titre + ' — Adagio Access Brussels Delta';
+      contenu.innerHTML = j.html;
+    })
+    .catch(function () { clearTimeout(minuteur); echec(); });
+})();
+</script>
+</body>
+</html>
