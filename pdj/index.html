@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Registre PDJ Delta</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Atkinson+Hyperlegible+Mono:wght@400;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+/* Mise en page : le point en 10 secondes → à faire → couverture AFSCA → preuves détaillées. Police Atkinson Hyperlegible, choisie pour la lisibilité. */
+:root{
+  --bg:#f5f7f8; --surface:#ffffff; --ink:#122029; --muted:#55656f; --line:#d9e1e6;
+  --accent:#1d5675; --accent-soft:#e2edf3;
+  --ok:#1f7a50; --ok-soft:#e1f1e8; --warn:#9a5b00; --warn-soft:#fbeed6; --bad:#b0262c; --bad-soft:#f9e0e1; --none:#7f8d96; --none-soft:#e9edf0; --serie:#2a78d6;
+  --f-body:"Atkinson Hyperlegible",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif; 
+  --f-num:"Atkinson Hyperlegible Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f171c; --surface:#172229; --ink:#e6edf1; --muted:#9aaab4; --line:#29363f;
+  --accent:#86bddb; --accent-soft:#1c3442;
+  --ok:#55c08e; --ok-soft:#163327; --warn:#e6a94a; --warn-soft:#3a2b13; --bad:#ef7177; --bad-soft:#3f1d20; --none:#7c8a93; --none-soft:#222e36; --serie:#3987e5; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f171c; --surface:#172229; --ink:#e6edf1; --muted:#9aaab4; --line:#29363f;
+  --accent:#86bddb; --accent-soft:#1c3442;
+  --ok:#55c08e; --ok-soft:#163327; --warn:#e6a94a; --warn-soft:#3a2b13; --bad:#ef7177; --bad-soft:#3f1d20; --none:#7c8a93; --none-soft:#222e36; --serie:#3987e5; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.5}
+.wrap{max-width:1100px;margin:0 auto;padding-block:24px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:36px}
+h1,h2,h3{margin:0;text-wrap:balance;line-height:1.15}
+h1{font-size:clamp(1.7rem,4vw,2.4rem)}
+h2{font-size:1.4rem}
+h3{font-size:1.08rem}
+p{margin:0}
+.eyebrow{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+.muted{color:var(--muted)}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+header{display:grid;gap:14px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.seg button{font:inherit;font-size:.95rem;font-weight:700;border:0;background:transparent;color:var(--muted);padding:8px 14px;border-radius:8px;cursor:pointer;min-height:40px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--surface)}
+.seg button:focus-visible,a:focus-visible,summary:focus-visible,.btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.stamp{font-size:.9rem;color:var(--muted)}
+section{display:grid;gap:16px}
+.lead{color:var(--muted);max-width:70ch}
+
+/* Le point en 10 secondes */
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:grid;gap:6px;align-content:start;border-top:6px solid var(--none)}
+.stat.ok{border-top-color:var(--ok)} .stat.warn{border-top-color:var(--warn)} .stat.bad{border-top-color:var(--bad)}
+.stat .lab{font-weight:700;font-size:1rem}
+.stat .big{font-family:var(--f-num);font-size:2.6rem;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.stat.ok .big{color:var(--ok)} .stat.warn .big{color:var(--warn)} .stat.bad .big{color:var(--bad)}
+.stat.neutre{border-top-color:var(--accent)} .stat.neutre .big{color:var(--ink)}
+.stat .why{font-size:.93rem;color:var(--muted)}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap;width:max-content}
+.tag.ok{background:var(--ok-soft);color:var(--ok)} .tag.warn{background:var(--warn-soft);color:var(--warn)} .tag.bad{background:var(--bad-soft);color:var(--bad)} .tag.none{background:var(--none-soft);color:var(--muted)} .tag.acc{background:var(--accent-soft);color:var(--accent)}
+
+/* À faire */
+.todo{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.todo li{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--warn);border-radius:10px;padding:14px 16px;display:grid;gap:4px}
+.todo li.bad{border-left-color:var(--bad)} .todo li.info{border-left-color:var(--accent)}
+.todo .t{font-weight:700;font-size:1.05rem}
+.todo .d{color:var(--muted);font-size:.95rem}
+.todo .a{font-size:.95rem}
+.empty{background:var(--ok-soft);color:var(--ok);border-radius:10px;padding:14px 16px;font-weight:700}
+
+/* Couverture AFSCA */
+.cov{display:grid;gap:8px}
+.covrow{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 16px;display:grid;grid-template-columns:minmax(0,220px) auto minmax(0,1fr);gap:6px 16px;align-items:start}
+.covrow .f{font-weight:700}
+.covrow .f small{display:block;font-weight:400;color:var(--muted);font-size:.82rem}
+.covrow .x{font-size:.93rem;min-width:0}
+.covrow .x b{font-weight:700}
+@media (max-width:720px){.covrow{grid-template-columns:1fr}.covrow .tag{order:-1}}
+.covsum{display:flex;flex-wrap:wrap;gap:8px}
+
+/* Graphiques */
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:14px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:10px;min-width:0}
+.panel .note{font-size:.9rem;color:var(--muted)}
+.chart{position:relative;height:250px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.88rem;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* Grille */
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);white-space:nowrap}
+td.n{text-align:right;font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.mx th,.mx td{text-align:center;padding:3px;border:0}
+.mx td.row{text-align:left;white-space:nowrap;padding-right:12px;font-size:.88rem}
+.mx tr.grp td{text-align:left;padding-top:12px;font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+.cell{display:block;min-width:40px;height:30px;line-height:30px;border-radius:5px;font-family:var(--f-num);font-size:.82rem;font-variant-numeric:tabular-nums}
+.c-cible{background:var(--ok-soft);color:var(--ok)}
+.c-ok{background:var(--warn-soft);color:var(--warn)}
+.c-ko{background:var(--bad);color:#fff;font-weight:700}
+.c-none{border:2px dashed var(--none);color:var(--none);line-height:26px}
+a{color:var(--accent);font-weight:700}
+.bars{display:grid;gap:10px}
+.brow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1.6fr) 56px;gap:12px;align-items:center;font-size:.93rem}
+.btrack{height:14px;background:var(--bad-soft);border-radius:4px;overflow:hidden}
+.btrack span{display:block;height:100%;background:var(--ok)}
+.btrack.qte{background:var(--none-soft)} .btrack.qte span{background:var(--serie);border-radius:0 4px 4px 0}
+@media (max-width:560px){.brow{grid-template-columns:1fr 56px}.brow .btrack{grid-column:1/-1;order:3}}
+details{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+summary{cursor:pointer;padding:14px 16px;font-weight:700}
+details>div{padding:0 16px 16px;display:grid;gap:8px;font-size:.95rem}
+.qr{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+.qr #qrbox{background:#fff;padding:10px;border-radius:8px;width:max-content}
+.btn{font:inherit;font-weight:700;border:1px solid var(--accent);background:var(--accent);color:var(--surface);border-radius:8px;padding:10px 16px;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.ghost{background:transparent;color:var(--accent)}
+@media (max-width:560px){.qr{grid-template-columns:1fr}}
+footer{font-size:.88rem;color:var(--muted);border-top:1px solid var(--line);padding-top:16px;display:grid;gap:6px}
+@media print{
+  :root{--bg:#fff}
+  .seg,.btn,.noprint{display:none!important}
+  .wrap{gap:20px}
+  .panel,.stat,.todo li,.covrow,details{break-inside:avoid}
+  details{border:0} details>div{display:grid!important}
+  .scroll{overflow:visible} #journal{font-size:.68rem} #journal th{font-size:.6rem;letter-spacing:0} #journal th,#journal td{padding:4px 4px} #journal .tag{font-size:.62rem;padding:2px 6px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="wrap">
+  <p class="noprint" style="margin:0"><a href="../" style="font-weight:bold">← Registres HACCP AABD</a></p>
+  <div id="chargement" style="padding:14px 16px;border:1px solid #DDE3EA;border-radius:10px;background:#fff">Chargement du registre… (quelques secondes, il est lu en direct)</div>
+  <header>
+    <span class="eyebrow">Adagio Access Brussels Delta · Petit-déjeuner · Autocontrôle AFSCA</span>
+    <h1>Registre PDJ &amp; hygiène</h1>
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="Période affichée">
+        <button type="button" data-days="7" id="p7">7 jours</button>
+        <button type="button" data-days="30" id="p30">30 jours</button>
+        <button type="button" data-days="90" id="p90">90 jours</button>
+      </div>
+      <span class="stamp" id="stamp"></span>
+    </div>
+  </header>
+
+  <section aria-labelledby="h-point">
+    <h2 id="h-point">Le point en 10 secondes</h2>
+    <div class="status" id="status"></div>
+  </section>
+
+  <section aria-labelledby="h-todo">
+    <div style="display:grid;gap:4px"><h2 id="h-todo">À faire</h2><p class="lead">Points calculés à partir du registre de l'app, du plus urgent au moins urgent.</p></div>
+    <ul class="todo" id="todo"></ul>
+  </section>
+
+  <section aria-labelledby="h-pdj">
+    <div style="display:grid;gap:4px"><h2 id="h-pdj">Petits-déjeuners</h2>
+      <p class="lead">Chiffres saisis à la clôture de chaque service. Différence = consommés − offerts − facturés.</p></div>
+    <div class="status" id="pdjStat"></div>
+    <div class="grid2">
+      <div class="panel">
+        <h3>Réservés et consommés par service</h3>
+        <div class="legend"><span><i style="background:var(--serie)"></i>Consommés</span><span><i style="background:var(--ink);height:3px;width:16px;vertical-align:4px"></i>Réservés</span></div>
+        <div class="chart"><canvas id="cPdj" aria-label="Petits-déjeuners réservés et consommés par service"></canvas></div>
+        <p class="note">Les chiffres jour par jour sont dans le journal des services, plus bas.</p>
+      </div>
+      <div class="panel" style="align-content:start">
+        <h3>Pertes par produit</h3>
+        <p class="note" id="perteNote"></p>
+        <div class="bars" id="pertes"></div>
+        <p class="note" id="surplusNote"></p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-cov">
+    <div style="display:grid;gap:4px"><h2 id="h-cov">Ce que l'app suit pour l'AFSCA</h2>
+      <p class="lead">Les 11 fiches du dossier « Être prêt pour un contrôle AFSCA » (13/10/2026), comparées à ce que l'app enregistre réellement.</p></div>
+    <div class="covsum" id="covsum"></div>
+    <div class="cov" id="cov"></div>
+  </section>
+
+  <section aria-labelledby="h-temp">
+    <div style="display:grid;gap:4px"><h2 id="h-temp">Températures</h2>
+      <p class="lead">Seuils légaux du dossier (fiche 04) : froid ≤ 7 °C, chaud ≥ 60 °C, surgelés ≤ −18 °C. L'app vise plus strict (froid ≤ 5 °C, chaud ≥ 65 °C).</p></div>
+    <div class="grid2">
+      <div class="panel">
+        <h3>Résultat des relevés par service</h3>
+        <div class="legend"><span><i style="background:var(--ok)"></i>Dans la cible de l'app</span><span><i style="background:var(--warn)"></i>Légal, hors cible</span><span><i style="background:var(--bad)"></i>Hors norme légale</span><span><i style="background:var(--none)"></i>Pas relevé</span></div>
+        <div class="chart"><canvas id="cRes" aria-label="Résultat des relevés de température par service"></canvas></div>
+      </div>
+      <div class="panel">
+        <h3>Buffet chaud · plus basse du jour</h3>
+        <p class="note">Ligne rouge : 60 °C, minimum légal. Ligne grise : 65 °C, cible de l'app.</p>
+        <div class="chart"><canvas id="cHot"></canvas></div>
+      </div>
+      <div class="panel">
+        <h3>Buffet froid · plus haute du jour</h3>
+        <p class="note">Ligne rouge : 7 °C, maximum légal. Ligne grise : 5 °C, cible de l'app.</p>
+        <div class="chart"><canvas id="cCold"></canvas></div>
+      </div>
+    </div>
+    <details>
+      <summary>Grille de contrôle, relevé par relevé</summary>
+      <div class="scroll"><table class="mx" id="matrix"></table></div>
+    </details>
+  </section>
+
+  <section aria-labelledby="h-net">
+    <h2 id="h-net">Nettoyage</h2>
+    <div class="grid2">
+      <div class="panel">
+        <h3>Fin de service</h3>
+        <p class="note" id="netNote"></p>
+        <div class="bars" id="netFin"></div>
+      </div>
+      <div class="panel">
+        <h3>Tâches périodiques</h3>
+        <p class="note">L'app repropose chaque tâche tant qu'elle n'est pas faite. « En retard » = la dernière fois qu'elle a été proposée, elle n'a pas été faite.</p>
+        <div class="scroll"><table id="netPer"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-eq">
+    <h2 id="h-eq">Équipe et engagements</h2>
+    <div class="panel scroll"><table id="eng"></table></div>
+  </section>
+
+  <section aria-labelledby="h-jr">
+    <div style="display:grid;gap:4px"><h2 id="h-jr">Journal des services</h2><p class="lead">Chaque ligne renvoie au rapport PDF signé dans Drive. Cliquer sur un service pour voir ses écarts.</p></div>
+    <div class="panel scroll"><table id="journal"></table></div>
+    <div id="jdetails" style="display:grid;gap:8px"></div>
+  </section>
+
+  <section aria-labelledby="h-qr" id="qrsec" hidden>
+    <h2 id="h-qr">Accès par QR code</h2>
+    <div class="qr">
+      <div id="qrbox" aria-label="QR code de cette page"></div>
+      <div style="display:grid;gap:10px">
+        <p>À imprimer et afficher dans l'office : un inspecteur AFSCA ou un responsable ouvre ce tableau avec son téléphone, sans compte.</p>
+        <p class="num muted" id="qrurl" style="word-break:break-all;font-size:.85rem"></p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap" class="noprint">
+          <button class="btn" type="button" id="printBtn">Imprimer ce tableau</button>
+          <a class="btn ghost" id="sheetLink" target="_blank" rel="noopener">Ouvrir le registre Sheet</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span id="foot1"></span>
+    <span>Les écarts et la couverture AFSCA sont un outil de pré-audit : ils ne remplacent pas le constat sur place ni le SAC de l'établissement.</span>
+  </footer>
+</div>
+
+<script type="application/json" id="model"></script>
+<script>
+function __demarrer(){(function(){
+const M = JSON.parse(document.getElementById('model').textContent);
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const JOURS = ['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'];
+const dd = iso => iso.slice(8,10) + '/' + iso.slice(5,7);
+const dow = iso => JOURS[new Date(iso + 'T12:00:00').getDay()];
+const nf = (v, d=0) => (v == null ? '–' : Number(v).toLocaleString('fr-BE', {minimumFractionDigits:d, maximumFractionDigits:d}));
+const pct = (a, b) => !b ? 0 : (a < b ? Math.min(99, Math.round(a / b * 100)) : 100);
+const lvl = (v, good, mid) => v >= good ? 'ok' : v >= mid ? 'warn' : 'bad';
+
+const PRODUITS = ['Œufs brouillés','Lardons / bacon','Charcuterie','Fromages','Yaourts / fromage blanc','Lait (buffet)'];
+const CHAUDS = PRODUITS.slice(0,2), FROIDS = PRODUITS.slice(2);
+const FRIGOS = ['Frigo office PDJ','Frigo lait machine à café','Frigo cuisine 1','Frigo cuisine 2','Congélateur cuisine'];
+const SLOTS = ['07:00','08:30','10:00'];
+const EXPECTED = [...FRIGOS.map(o => ['Frigos ouverture', o]), ...SLOTS.flatMap(s => PRODUITS.map(p => ['Buffet ' + s, p])), ...FRIGOS.map(o => ['Frigos fin de service', o])];
+const cibleOk = t => /^Conforme/.test((t.re != null ? t.verdictRe : t.verdict) || '');
+const cat = t => t.reg === 'ko' ? 'ko' : cibleOk(t) ? 'cible' : 'ok';
+
+// ───────── Couverture AFSCA (analyse du dossier du 13/10/2026 face au registre) ─────────
+const COUV = [
+  {f:'01', t:'Dossier & responsabilités', s:'hors', x:"Autorisation AFSCA, SAC, plan HACCP et suppléant ne sont pas dans l'app. L'app note le référentiel utilisé (R2 · AR 13/07/2014) sur chaque relevé. <b>À tenir dans le dossier partagé.</b>"},
+  {f:'02', t:'Personnel & locaux', s:'partiel', x:"Charte d'hygiène signée avec quiz pour l'équipe PDJ (valable 12 mois). <b>Manque :</b> contrôle quotidien lave-mains, tenue et état de santé à la prise de poste ; remplaçants du week-end."},
+  {f:'03', t:'Réception & stockage', s:'partiel', x:"Les livraisons sont suivies par l'app Réception (lots, températures). Côté PDJ : contrôle des DLC dans les frigos et surplus étiquetés « à utiliser avant ». <b>Manque :</b> dates après ouverture des produits entamés."},
+  {f:'04', t:'Températures', s:'suivi', x:"Frigos et congélateur 2 fois par service, buffet chaud et froid 3 fois, lave-vaisselle chaque semaine, re-mesure après écart. <b>Manque :</b> vérification de la sonde (propreté, précision)."},
+  {f:'05', t:'Buffet', s:'suivi', x:"Températures, pertes, surplus jamais exposés séparés des restes, quantités selon le calcul. <b>Manque :</b> durée maximale d'exposition définie, et pas de contrôle « aucun produit chimique pendant le service »."},
+  {f:'06', t:'Allergènes', s:'hors', x:"<b>Point critique du dossier, rien dans l'app.</b> Il faut une matrice aliments × 14 allergènes à jour, l'affichage FR/NL au buffet et une vérification à chaque changement de produit ou de fournisseur."},
+  {f:'07', t:'Nettoyage & désinfection', s:'suivi', x:"20 tâches de fin de service et 15 tâches périodiques, avec qui et quand. <b>Manque :</b> produit, dosage et temps de contact (le plan de nettoyage écrit reste à faire), et la sonde n'est pas dans la liste."},
+  {f:'08', t:'Nuisibles, eau & maintenance', s:'partiel', x:"Contrôle mensuel des traces de nuisibles dans la réserve sèche ; pannes notées comme écarts. <b>Manque :</b> rapports du prestataire nuisibles et suivi de la réparation jusqu'à la clôture."},
+  {f:'09', t:'Incidents & notification', s:'partiel', x:"Chaque écart a une action et souvent une cause. <b>Manque :</b> la re-mesure après réchauffage n'est souvent pas notée, pas de clôture vérifiée, pas de procédure de notification AFSCA ni de lien avec le lot concerné."},
+  {f:'10', t:'Biocides & produits chimiques', s:'hors', x:"Seul point suivi : sprays étiquetés et rangés loin des aliments (fin de service). <b>Manque :</b> inventaire des désinfectants avec n° d'autorisation, type TP4, fiches de sécurité."},
+  {f:'11', t:'Gestes de l’équipe', s:'partiel', x:"Charte et quiz 7/7. <b>Manque :</b> observation pratique d'un nouvel intervenant avant qu'il travaille seul (débarrasser puis recharger, lavettes, panne du lave-vaisselle)."}
+];
+const COV_L = {suivi:['ok','Suivi par l’app'], partiel:['warn','En partie'], hors:['bad','Hors app']};
+$('covsum').innerHTML = ['suivi','partiel','hors'].map(k => `<span class="tag ${COV_L[k][0]}">${COUV.filter(c=>c.s===k).length} ${COV_L[k][1].toLowerCase()}</span>`).join('');
+$('cov').innerHTML = COUV.map(c => `<div class="covrow"><div class="f">Fiche ${c.f}<small>${c.t}</small></div><span class="tag ${COV_L[c.s][0]}">${COV_L[c.s][1]}</span><div class="x">${c.x}</div></div>`).join('');
+
+// ───────── Période ─────────
+let days = 30, charts = [];
+try { const s = localStorage.getItem('pdj_days'); if (s) days = +s; } catch(e) {}
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { days = +b.dataset.days; try { localStorage.setItem('pdj_days', days); } catch(e) {} render(); }));
+
+function render(){
+  document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.days === days));
+  charts.forEach(c => c.destroy()); charts = [];
+  const from = new Date(M.today + 'T12:00:00'); from.setDate(from.getDate() - days + 1);
+  const fromIso = from.toISOString().slice(0,10);
+  const S = M.services.filter(s => s.date >= fromIso);
+  const ids = new Set(S.map(s => s.id));
+  const T = M.temps.filter(t => ids.has(t.sid));
+  const E = M.ecarts.filter(e => ids.has(e.sid));
+  const N = M.nett.filter(n => ids.has(n.sid));
+  const P = M.pertes.filter(p => ids.has(p.sid));
+  $('stamp').textContent = `Mis à jour le ${M.generatedAt} · ${S.length} service${S.length>1?'s':''} sur la période`;
+
+  if (!S.length) {
+    $('status').innerHTML = `<div class="empty">Aucun service enregistré sur les ${days} derniers jours.</div>`;
+    $('todo').innerHTML = ''; return;
+  }
+
+  // relevés attendus / faits
+  const find = (sid, ctl, obj) => T.find(t => t.sid === sid && t.controle === ctl && t.objet === obj);
+  let nExp = 0, nDone = 0;
+  S.forEach(s => EXPECTED.forEach(([c,o]) => { nExp++; if (find(s.id,c,o)) nDone++; }));
+  const reg = T.filter(t => t.reg !== 'na');
+  const regOk = reg.filter(t => t.reg === 'ok').length;
+  const fin = N.filter(n => /Fin de service/i.test(n.type));
+  const finOk = fin.filter(n => n.fait).length;
+
+  const st = [
+    {lab:'Températures dans la norme légale', v:pct(regOk,reg.length), l:lvl(pct(regOk,reg.length),97,90), why:`${regOk} relevés sur ${reg.length}. ${reg.length-regOk} hors norme${(() => { const sa = reg.filter(t => t.reg === 'ko' && !t.action).length; return sa ? `, dont ${sa} sans action notée` : ', tous avec une action notée'; })()}.`},
+    {lab:'Relevés faits', v:pct(nDone,nExp), l:lvl(pct(nDone,nExp),95,85), why:`${nDone} sur ${nExp} attendus (28 par service).`},
+    {lab:'Nettoyage de fin de service', v:pct(finOk,fin.length), l:lvl(pct(finOk,fin.length),95,85), why:`${finOk} tâches faites sur ${fin.length}.`}
+  ];
+  $('status').innerHTML = st.map(s => `<div class="stat ${s.l}"><span class="lab">${s.lab}</span><span class="big">${s.v} %</span><span class="why">${s.why}</span></div>`).join('');
+
+  // ───────── À faire ─────────
+  const todo = [];
+  const vides = S.map(s => ({s, nb:EXPECTED.filter(([c,o]) => find(s.id,c,o)).length})).filter(x => x.nb <= 2).reverse();
+  if (vides.length) todo.push({l:'bad', t:`${vides.length} service${vides.length>1?'s':''} sans relevé de température`, d:vides.map(x => `${dd(x.s.date)} ${esc(x.s.resp)} : ${x.nb} sur 28`).join(' · '), a:`Sans relevé, le contrôle n'est pas prouvé. Relever les températures à chaque créneau.`});
+  const remes = T.filter(t => t.remesureManquante);
+  if (remes.length) todo.push({l:'bad', t:`${remes.length} réchauffage${remes.length>1?'s':''} sans re-mesure notée`, d:remes.map(t => `${dd(t.date)} ${t.objet} (${nf(t.t,0)} °C)`).join(' · '), a:`Après un réchauffage, noter la température atteinte, ou noter que le produit a été jeté. Sinon l'écart reste ouvert (fiche 09).`});
+  // Un produit froid relevé à plus de 25 °C : presque sûrement une faute de frappe, signalée à part
+  const recents = textes => textes.slice(-6).reverse().join(' · ') + (textes.length > 6 ? ` · et ${textes.length - 6} plus ancien${textes.length > 7 ? 's' : ''}` : '');
+  const liste = arr => recents(arr.map(t => `${dd(t.date)} ${esc(t.objet)} ${nf(t.tf,1)} °C (${esc(t.controle)}${t.action ? ', ' + esc(t.action.toLowerCase()) : ', sans action notée'})`));
+  const faute = T.filter(t => FROIDS.includes(t.objet) && t.tf > 25);
+  if (faute.length) todo.push({l:'warn', t:`${faute.length} température${faute.length>1?'s':''} à vérifier (faute de frappe probable)`, d:liste(faute), a:`Confirmer la valeur avec la personne qui a fait le relevé.`});
+  const cold = T.filter(t => FROIDS.includes(t.objet) && t.reg === 'ko' && t.tf <= 25);
+  if (cold.length) todo.push({l:'warn', t:`${cold.length} produit${cold.length>1?'s':''} froid${cold.length>1?'s':''} au-dessus de 7 °C au buffet`, d:liste(cold), a:`Sortir de petites quantités et recharger plus souvent (fiche 05).`});
+  const rupt = S.filter(s => /absen|rupture|manqu(?!e de temps)/i.test(s.motif || ''));
+  if (rupt.length) todo.push({l:'warn', t:`${rupt.length} service${rupt.length>1?'s':''} sur ${S.length} avec un produit absent ou en rupture`, d:`Motif noté à la clôture : ${recents(rupt.map(s => `${dd(s.date)} « ${esc(s.motif)} »`))}`, a:`Comparer les quantités préparées au calcul de la liste Opera.`});
+  // petits-déjeuners : différences de facturation, réservé très différent du consommé
+  const diffVal = s => { const m = String(s.difference == null ? '' : s.difference).match(/-?\d+/); return m ? +m[0] : 0; };
+  const signe = v => (v > 0 ? '+' : v < 0 ? '−' : '') + nf(Math.abs(v));
+  const diffs = S.filter(s => diffVal(s) !== 0);
+  if (diffs.length) todo.push({l:'warn', t:`${diffs.length} service${diffs.length>1?'s':''} où consommés et facturés ne correspondent pas`, d:diffs.map(s => `${dd(s.date)} : ${signe(diffVal(s))} (${s.explication && s.explication.length > 2 ? esc(s.explication) : 'explication absente ou inutilisable'})`).join(' · '), a:`Contrôler la facturation de ces jours dans Opera.`});
+  const loin = S.filter(s => s.reserves && s.consommes != null && Math.abs(s.consommes - s.reserves) >= 5 && Math.abs(s.consommes - s.reserves) / s.reserves > .2);
+  if (loin.length) todo.push({l:'info', t:`${loin.length} service${loin.length>1?'s':''} avec plus de 20 % d'écart entre réservés et consommés`, d:recents(loin.map(s => `${dd(s.date)} : ${s.reserves} réservés, ${s.consommes} consommés`)), a:`Vérifier la liste Opera du jour et les chiffres saisis à la clôture : PDJ vendus sur place, clients non venus ou erreur de saisie.`});
+  // périodiques en retard
+  const per = {}; M.nett.filter(n => /Périodique/i.test(n.type)).forEach(n => { (per[n.tache] = per[n.tache] || []).push(n); });
+  const retard = Object.entries(per).map(([k, arr]) => { arr.sort((a,b) => a.date < b.date ? -1 : 1); const last = arr[arr.length-1]; if (last.fait) return null; let i = arr.length-1; while (i > 0 && !arr[i-1].fait) i--; return {tache:k, depuis:arr[i].date, fois:arr.length-i, type:last.type.replace(/^Périodique · /,'')}; }).filter(Boolean);
+  if (retard.length) todo.push({l:'warn', t:`${retard.length} tâche${retard.length>1?'s':''} de nettoyage périodique en retard`, d:retard.map(r => `${r.tache} (${r.type.toLowerCase()}, reportée ${r.fois} fois depuis le ${dd(r.depuis)})`).join(' · '), a:`Bloquer un créneau dédié et vérifier que c'est fait.`});
+  const neg = T.filter(t => t.type === 'Frigo' && t.tf < 0);
+  if (neg.length) todo.push({l:'warn', t:`Frigo relevé sous 0 °C (${neg.length} fois)`, d:neg.map(t => `${dd(t.date)} ${t.objet} ${nf(t.tf,1)} °C`).join(' · '), a:`Vérifier le réglage du frigo et le thermomètre. Une erreur de saisie ou un frigo qui gèle les produits.`});
+  const cong = T.filter(t => t.type === 'Congélateur' && t.reg === 'ko');
+  if (cong.length) todo.push({l:'warn', t:`Congélateur au-dessus de −18 °C (${cong.length} fois)`, d:cong.map(t => `${dd(t.date)} ${nf(t.tf,0)} °C`).join(' · '), a:`Contrôler le joint et le dégivrage. Relever à nouveau le lendemain.`});
+  const manq = S.filter(s => s.manquants && s.manquants !== '—');
+  if (manq.length) todo.push({l:'info', t:`Consommables signalés manquants ${manq.length} fois`, d:manq.map(s => `${dd(s.date)} : ${s.manquants}`).join(' · '), a:`Prévoir un stock tampon de gants et de désinfectant.`});
+  const now = new Date(M.today + 'T12:00:00');
+  const normal = s => (s||'').toLowerCase().replace(/\s+/g,' ').trim();
+  const signed = new Set(M.engagements.map(e => normal(e.nomBrut)));
+  const sansEng = [...new Set(S.map(s => s.operateur).filter(o => o && !signed.has(normal(o))))];
+  const expire = M.engagements.filter(e => { const m = /(\d\d)\/(\d\d)\/(\d{4})/.exec(e.valable||''); if (!m) return true; return (new Date(`${m[3]}-${m[2]}-${m[1]}T12:00:00`) - now) / 864e5 < 45; });
+  if (sansEng.length || expire.length) todo.push({l:'info', t:`Engagements hygiène à mettre à jour`, d:[sansEng.length ? `Sans charte signée : ${sansEng.join(', ')}` : '', expire.length ? `Date de validité manquante ou proche : ${expire.map(e=>e.nom).join(', ')}` : ''].filter(Boolean).join(' · '), a:`Faire signer la charte et le quiz dans l'app.`});
+  const miss = []; for (let d = new Date(fromIso+'T12:00:00'); d < now; d.setDate(d.getDate()+1)) { const iso = d.toISOString().slice(0,10); if (iso >= M.services[0].date && !M.services.some(s => s.date === iso)) miss.push(iso); }
+  if (miss.length) todo.push({l:'info', t:`${miss.length} jour${miss.length>1?'s':''} sans rapport PDJ`, d:miss.map(d => `${dow(d)} ${dd(d)}`).join(', '), a:`Si le PDJ est servi ces jours-là, il doit aussi passer par l'app (preuve des contrôles).`});
+  todo.push({l:'bad', t:`Allergènes : aucun suivi`, d:`Point critique n°2 du dossier AFSCA. Ni matrice, ni vérification à chaque changement de produit dans l'app.`, a:`Créer la matrice des produits du buffet × 14 allergènes et l'affichage FR/NL (fiche 06).`});
+  const ord = {bad:0, warn:1, info:2};
+  todo.sort((a,b) => ord[a.l] - ord[b.l]);
+  $('todo').innerHTML = todo.map(x => `<li class="${x.l}"><span class="t">${x.t}</span><span class="d">${x.d}</span><span class="a">${x.a}</span></li>`).join('');
+
+  // ───────── Graphiques ─────────
+  Chart.defaults.font.family = 'Atkinson Hyperlegible, system-ui, sans-serif';
+  Chart.defaults.font.size = 13;
+  Chart.defaults.color = css('--muted');
+  Chart.defaults.borderColor = css('--line');
+  Chart.defaults.maintainAspectRatio = false;
+  const labels = S.map(s => `${dow(s.date)} ${dd(s.date)}`);
+  const cnt = S.map(s => { const c = {cible:0, ok:0, ko:0, none:0}; EXPECTED.forEach(([ct,o]) => { const t = find(s.id,ct,o); c[t ? cat(t) : 'none']++; }); return c; });
+  charts.push(new Chart($('cRes'), {type:'bar', data:{labels, datasets:[
+    {label:'Dans la cible', data:cnt.map(c=>c.cible), backgroundColor:css('--ok')},
+    {label:'Légal, hors cible', data:cnt.map(c=>c.ok), backgroundColor:css('--warn')},
+    {label:'Hors norme', data:cnt.map(c=>c.ko), backgroundColor:css('--bad')},
+    {label:'Pas relevé', data:cnt.map(c=>c.none), backgroundColor:css('--none')}]},
+    options:{plugins:{legend:{display:false}}, scales:{x:{stacked:true, grid:{display:false}}, y:{stacked:true, max:28, ticks:{stepSize:7}, title:{display:true, text:'relevés'}}}}}));
+
+  const ln = (y, color, dash) => ({type:'line', label:'', data:S.map(()=>y), borderColor:color, borderWidth:1.5, borderDash:dash?[5,4]:[], pointRadius:0, fill:false});
+  const ser = [css('--accent'), css('--warn'), '#6b5bb5', '#2a8f8f'];
+  const dayV = (s, p, fn) => { const v = T.filter(t => t.sid===s.id && t.objet===p).map(t => t.t); return v.length ? fn(...v) : null; };
+  charts.push(new Chart($('cHot'), {type:'line', data:{labels, datasets:[...CHAUDS.map((p,i) => ({label:p, data:S.map(s=>dayV(s,p,Math.min)), borderColor:ser[i], backgroundColor:ser[i], pointRadius:4, spanGaps:true, tension:.2})), ln(60, css('--bad')), ln(65, css('--muted'), true)]},
+    options:{plugins:{legend:{labels:{filter:i => i.text}}}, scales:{x:{grid:{display:false}}, y:{suggestedMin:50, suggestedMax:68, title:{display:true, text:'°C'}}}}}));
+  charts.push(new Chart($('cCold'), {type:'line', data:{labels, datasets:[...FROIDS.map((p,i) => ({label:p, data:S.map(s=>dayV(s,p,Math.max)), borderColor:ser[i], backgroundColor:ser[i], pointRadius:4, spanGaps:true, tension:.2})), ln(7, css('--bad')), ln(5, css('--muted'), true)]},
+    options:{plugins:{legend:{labels:{filter:i => i.text}}}, scales:{x:{grid:{display:false}}, y:{suggestedMin:2, suggestedMax:11, title:{display:true, text:'°C'}}}}}));
+
+  // ───────── Petits-déjeuners et pertes ─────────
+  const som = k => S.reduce((a, s) => a + (s[k] || 0), 0);
+  const cons = som('consommes'), resv = som('reserves'), fact = som('factures'), enf = som('enfants'), off = som('offerts'), annul = som('annulations');
+  const dTot = S.reduce((a, s) => a + diffVal(s), 0), max = S.reduce((a, s) => (s.consommes || 0) > (a.consommes || 0) ? s : a, S[0]);
+  $('pdjStat').innerHTML = [
+    {lab:'Consommés', v:nf(cons), why:`${nf(cons / S.length, 1)} en moyenne par service. Maximum ${nf(max.consommes)} le ${dd(max.date)}.`},
+    {lab:'Réservés', v:nf(resv), why:`${signe(cons - resv)} consommés par rapport aux réservés. Annulations notées : ${nf(annul)}.`},
+    {lab:'Facturés', v:nf(fact), l:diffs.length ? 'warn' : 'ok', why:diffs.length ? `Différence cumulée ${signe(dTot)}, sur ${diffs.length} service${diffs.length>1?'s':''}.` : `Aucune différence avec les consommés payants.`},
+    {lab:'Enfants et offerts', v:nf(enf + off), why:`${nf(enf)} enfant${enf>1?'s':''}, ${nf(off)} offert${off>1?'s':''}.`}
+  ].map(s => `<div class="stat ${s.l || 'neutre'}"><span class="lab">${s.lab}</span><span class="big">${s.v}</span><span class="why">${s.why}</span></div>`).join('');
+  charts.push(new Chart($('cPdj'), {type:'bar', data:{labels, datasets:[
+    {type:'line', label:'Réservés', data:S.map(s=>s.reserves), showLine:false, pointStyle:'line', pointRadius:7, pointHoverRadius:9, pointHitRadius:14, borderColor:css('--ink'), pointBorderWidth:3, pointHoverBorderWidth:3},
+    {label:'Consommés', data:S.map(s=>s.consommes), backgroundColor:css('--serie'), borderRadius:4, maxBarThickness:22}]},
+    options:{interaction:{mode:'index', intersect:false}, plugins:{legend:{display:false}, tooltip:{callbacks:{afterBody:it => { const s = S[it[0].dataIndex]; return [`Facturés : ${nf(s.factures)}`, `Enfants : ${nf(s.enfants)} · Offerts : ${nf(s.offerts)}`]; }}}}, scales:{x:{grid:{display:false}}, y:{beginAtZero:true, title:{display:true, text:'petits-déjeuners'}}}}}));
+  const pp = {}; P.forEach(p => { const k = p.produit + '|' + (p.unite || ''); pp[k] = pp[k] || {produit:p.produit, unite:p.unite || '', q:0}; pp[k].q += p.qte; });
+  const ppArr = Object.values(pp).sort((a,b) => b.q - a.q), pcs = ppArr.filter(x => x.unite === 'pcs'), autres = ppArr.filter(x => x.unite !== 'pcs');
+  const pcsTot = pcs.reduce((a,x) => a + x.q, 0), avecPertes = new Set(P.map(p => p.sid)).size;
+  $('perteNote').textContent = ppArr.length ? `${nf(pcsTot)} pièces jetées, soit ${nf(cons ? pcsTot / cons * 100 : 0, 1)} pour 100 petits-déjeuners. Pertes notées à ${avecPertes} service${avecPertes>1?'s':''} sur ${S.length}.` : 'Aucune perte notée sur la période.';
+  $('pertes').innerHTML = pcs.slice(0,8).map(x => `<div class="brow"><span>${esc(x.produit)}</span><div class="btrack qte"><span style="width:${x.q / pcs[0].q * 100}%"></span></div><span class="num muted">${nf(x.q)}</span></div>`).join('')
+    + (pcs.length > 8 ? `<div class="muted">Autres produits : ${nf(pcs.slice(8).reduce((a,x) => a + x.q, 0))} pièces.</div>` : '')
+    + (autres.length ? `<div class="muted">Hors pièces : ${autres.map(x => `${esc(x.produit)} ${nf(x.q, Number.isInteger(x.q)?0:1)} ${esc(x.unite)}`.trim()).join(' · ')}</div>` : '');
+  const SU = M.surplus.filter(x => ids.has(x.sid));
+  $('surplusNote').textContent = SU.length ? `Surplus gardés : ${SU.map(x => `${dd(x.date)} ${x.produit}${x.qte ? ' × ' + nf(x.qte) : ''}`).join(' · ')}.` : `Aucun surplus gardé noté sur la période.`;
+
+  // ───────── Grille ─────────
+  const G = S.slice(-14);
+  let mx = `<thead><tr><th></th>${G.map(s => `<th class="num">${dd(s.date)}</th>`).join('')}</tr></thead><tbody>`;
+  const groups = [['Frigos ouverture', FRIGOS], ...SLOTS.map(s => ['Buffet ' + s, PRODUITS]), ['Frigos fin de service', FRIGOS]];
+  groups.forEach(([g, objs]) => {
+    mx += `<tr class="grp"><td colspan="${G.length+1}">${g}</td></tr>`;
+    objs.forEach(o => {
+      mx += `<tr><td class="row">${o}</td>` + G.map(s => { const t = find(s.id, g, o);
+        if (!t) return `<td><span class="cell c-none" title="Pas relevé">–</span></td>`;
+        return `<td><span class="cell c-${cat(t)}" title="${esc(`${dd(s.date)} · ${o} · ${nf(t.tf,1)} °C · ${t.verdict}${t.action ? ' · ' + t.action : ''}`)}">${nf(t.tf, Number.isInteger(t.tf)?0:1)}</span></td>`; }).join('') + '</tr>';
+    });
+  });
+  $('matrix').innerHTML = mx + '</tbody>';
+
+  // ───────── Nettoyage ─────────
+  const ft = {}; fin.forEach(n => { ft[n.tache] = ft[n.tache] || {n:0, f:0}; ft[n.tache].n++; if (n.fait) ft[n.tache].f++; });
+  const ftArr = Object.entries(ft).sort((a,b) => a[1].f/a[1].n - b[1].f/b[1].n);
+  const parfait = ftArr.filter(([k,v]) => v.f === v.n).length;
+  $('netNote').textContent = `${parfait} tâches sur ${ftArr.length} faites à chaque service. Ci-dessous, celles qui ont été oubliées au moins une fois.`;
+  const miss2 = ftArr.filter(([k,v]) => v.f < v.n);
+  $('netFin').innerHTML = miss2.length ? miss2.map(([k,v]) => `<div class="brow"><span>${esc(k)}</span><div class="btrack"><span style="width:${v.f/v.n*100}%"></span></div><span class="num muted">${v.f}/${v.n}</span></div>`).join('') : `<div class="empty">Toutes les tâches de fin de service ont été faites.</div>`;
+  const perArr = Object.entries(per).map(([k, arr]) => { arr.sort((a,b) => a.date < b.date ? -1 : 1); const lastOk = arr.filter(a => a.fait).pop(); const last = arr[arr.length-1]; return {k, type:last.type.replace(/^Périodique · /,''), lastOk:lastOk ? lastOk.date : null, retard:!last.fait}; }).sort((a,b) => (b.retard - a.retard) || a.k.localeCompare(b.k));
+  $('netPer').innerHTML = `<thead><tr><th>Tâche</th><th>Fréquence</th><th>Dernière fois faite</th><th>État</th></tr></thead><tbody>` + perArr.map(r => `<tr><td>${esc(r.k)}</td><td>${r.type}</td><td class="num">${r.lastOk ? dd(r.lastOk) : '–'}</td><td>${r.retard ? '<span class="tag warn">En retard</span>' : '<span class="tag ok">À jour</span>'}</td></tr>`).join('') + '</tbody>';
+
+  // ───────── Équipe ─────────
+  $('eng').innerHTML = `<thead><tr><th>Nom</th><th>Fonction</th><th>Charte</th><th>Quiz</th><th>Valable jusqu'au</th></tr></thead><tbody>` + M.engagements.map(e => `<tr><td>${esc(e.nom)}</td><td>${esc(e.fonction)}</td><td class="num">${esc(e.charte)}</td><td class="num">${esc(e.quiz)}</td><td class="num">${e.valable ? esc(e.valable) : '<span class="tag warn">À compléter</span>'}</td></tr>`).join('') + '</tbody>';
+
+  // ───────── Journal ─────────
+  const status = s => { const nb = EXPECTED.filter(([c,o]) => find(s.id,c,o)).length;
+    if (nb <= 2) return `<span class="tag bad">${nb ? `Relevés manquants ${nb}/28` : 'Aucun relevé'}</span>`;
+    if (s.nbEcarts) return '<span class="tag warn">Écarts</span>';
+    return nb >= 28 && s.nbNonRealise === 0 ? '<span class="tag ok">Conforme</span>' : `<span class="tag none">Incomplet ${nb}/28</span>`; };
+  $('journal').innerHTML = `<thead><tr><th>Service</th><th>État</th><th>Responsable</th><th>Réservés</th><th>Consommés</th><th>Facturés</th><th>Diff.</th><th>Écarts</th><th>Non fait</th><th>Rapport</th></tr></thead><tbody>` +
+    S.slice().reverse().map(s => `<tr><td class="num">${dow(s.date)} ${dd(s.date)}</td><td>${status(s)}</td><td>${esc(s.resp)}</td><td class="n">${nf(s.reserves)}</td><td class="n">${nf(s.consommes)}</td><td class="n">${nf(s.factures)}</td><td class="n">${diffVal(s) ? `<span class="tag warn">${signe(diffVal(s))}</span>` : '0'}</td><td class="n">${nf(s.nbEcarts)}</td><td class="n">${nf(s.nbNonRealise)}</td><td>${s.rapport ? `<a href="${esc(s.rapport)}" target="_blank" rel="noopener">PDF ↗</a>` : '–'}</td></tr>`).join('') + '</tbody>';
+  $('jdetails').innerHTML = S.slice().reverse().filter(s => s.nbEcarts || s.nbNonRealise).map(s => {
+    const ec = E.filter(e => e.sid === s.id);
+    return `<details><summary>${dow(s.date)} ${dd(s.date)} · ${s.nbEcarts} écart${s.nbEcarts>1?'s':''}, ${s.nbNonRealise} point${s.nbNonRealise>1?'s':''} non fait${s.nbNonRealise>1?'s':''}</summary><div>
+      ${ec.length ? `<div><b>Écarts</b><br>${ec.map(e => `${esc(e.objet)} · ${esc(e.valeur)} → ${esc(e.action || 'sans action notée')}${e.cause ? ` (cause : ${esc(e.cause)})` : ''}`).join('<br>')}</div>` : ''}
+      ${s.motif ? `<div><b>Pourquoi des points n'ont pas été faits</b> : ${esc(s.motif)}</div>` : ''}
+      ${s.passation && s.passation !== '—' ? `<div><b>Passation</b> : ${esc(s.passation)}</div>` : ''}
+      ${s.manquants && s.manquants !== '—' ? `<div><b>Manquants</b> : ${esc(s.manquants)}</div>` : ''}
+    </div></details>`; }).join('');
+  $('foot1').textContent = `Source : registre « Registre PDJ & hygiène — AABD » rempli par l'app. Services d'essai exclus.`;
+}
+
+// QR code et impression : seulement dans la version installée (Apps Script)
+if (M.url) {
+  $('qrsec').hidden = false;
+  $('qrurl').textContent = M.url;
+  try { new QRCode($('qrbox'), {text:M.url, width:150, height:150, correctLevel:QRCode.CorrectLevel.M}); } catch(e) {}
+  $('printBtn').addEventListener('click', () => { document.querySelectorAll('details').forEach(d => d.open = true); window.print(); });
+  if (M.sheetUrl) $('sheetLink').href = M.sheetUrl; else $('sheetLink').hidden = true;
+}
+render();
+})();}
+</script>
+<script>
+// Page fixe (GitHub Pages) : lit les données du tableau PDJ SANS cookies Google → s'affiche sur iPhone, Android et avec plusieurs comptes Google.
+(function () {
+  var RELAIS = 'https://script.google.com/macros/s/AKfycbz2QipfEbW9yGOHM_SLLUS1gHBnS-RTDBwIwEx8sbhjbYLdNtw0RH_nXXAXBsNzpLUMRw/exec';
+  var base = location.origin + location.pathname;
+  var msg = document.getElementById('chargement');
+  var echec = function () {
+    msg.innerHTML = '<b>Le registre ne répond pas pour le moment.</b> Vérifiez la connexion internet puis <a href="' + location.href + '">rechargez la page</a>. ' +
+      'À la réception, le registre est aussi consultable sur le PC du bureau (Google Sheet « Registre PDJ &amp; hygiène — AABD »).';
+  };
+  var minuteur = setTimeout(echec, 30000);
+  fetch(RELAIS + '?format=json&base=' + encodeURIComponent(base), { credentials: 'omit', cache: 'no-store' })
+    .then(function (r) { return r.text(); })
+    .then(function (t) {
+      clearTimeout(minuteur);
+      JSON.parse(t);
+      document.getElementById('model').textContent = t;
+      msg.remove();
+      __demarrer();
+    })
+    .catch(function (e) { clearTimeout(minuteur); console.error(e); echec(); });
+})();
+</script>
+
+</html>
