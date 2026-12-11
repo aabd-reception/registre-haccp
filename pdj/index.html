@@ -226,6 +226,18 @@ footer{font-size:.88rem;color:var(--muted);border-top:1px solid var(--line);padd
     </div>
   </section>
 
+  <section aria-labelledby="h-pr" id="prsec" hidden>
+    <div style="display:grid;gap:4px"><h2 id="h-pr">Prestataires : nuisibles et équipements</h2>
+      <p class="lead">Passages des prestataires extérieurs (lutte contre les nuisibles, lave-vaisselle, four) et leurs recommandations. Chaque ligne renvoie au rapport PDF du prestataire. Toutes les dates, sans filtre de période.</p></div>
+    <div class="status" id="prStat"></div>
+    <div class="panel scroll"><table id="prTab"></table></div>
+    <div class="panel" id="recoBox">
+      <h3>Recommandations des prestataires</h3>
+      <p class="note" id="recoNote"></p>
+      <div class="scroll"><table id="recoTab"></table></div>
+    </div>
+  </section>
+
   <section aria-labelledby="h-eq">
     <h2 id="h-eq">Équipe et engagements</h2>
     <div class="panel scroll"><table id="eng"></table></div>
@@ -289,7 +301,7 @@ const COUV = [
   {f:'05', t:'Buffet', s:'suivi', x:"Températures, pertes, surplus jamais exposés séparés des restes, quantités selon le calcul. <b>Manque :</b> durée maximale d'exposition définie, et pas de contrôle « aucun produit chimique pendant le service »."},
   {f:'06', t:'Allergènes', s:'hors', x:"<b>Point critique du dossier, rien dans l'app.</b> Il faut une matrice aliments × 14 allergènes à jour, l'affichage FR/NL au buffet et une vérification à chaque changement de produit ou de fournisseur."},
   {f:'07', t:'Nettoyage & désinfection', s:'suivi', x:"20 tâches de fin de service et 15 tâches périodiques, avec qui et quand. <b>Manque :</b> produit, dosage et temps de contact (le plan de nettoyage écrit reste à faire), et la sonde n'est pas dans la liste."},
-  {f:'08', t:'Nuisibles, eau & maintenance', s:'partiel', x:"Contrôle mensuel des traces de nuisibles dans la réserve sèche ; pannes notées comme écarts. <b>Manque :</b> rapports du prestataire nuisibles et suivi de la réparation jusqu'à la clôture."},
+  {f:'08', t:'Nuisibles, eau & maintenance', s:'partiel', x:"Contrôle mensuel des traces de nuisibles dans la réserve sèche ; pannes notées comme écarts. Rapports des prestataires (nuisibles, lave-vaisselle, four) et suivi de leurs recommandations jusqu'à la clôture : section « Prestataires ». <b>Manque :</b> plan des postes d'appâtage et qualité de l'eau."},
   {f:'09', t:'Incidents & notification', s:'partiel', x:"Chaque écart a une action et souvent une cause. <b>Manque :</b> la re-mesure après réchauffage n'est souvent pas notée, pas de clôture vérifiée, pas de procédure de notification AFSCA ni de lien avec le lot concerné."},
   {f:'10', t:'Biocides & produits chimiques', s:'hors', x:"Seul point suivi : sprays étiquetés et rangés loin des aliments (fin de service). <b>Manque :</b> inventaire des désinfectants avec n° d'autorisation, type TP4, fiches de sécurité."},
   {f:'11', t:'Gestes de l’équipe', s:'partiel', x:"Charte et quiz 7/7. <b>Manque :</b> observation pratique d'un nouvel intervenant avant qu'il travaille seul (débarrasser puis recharger, lavettes, panne du lave-vaisselle)."}
@@ -377,6 +389,12 @@ function render(){
   if (sansEng.length || expire.length) todo.push({l:'info', t:`Engagements hygiène à mettre à jour`, d:[sansEng.length ? `Sans charte signée : ${sansEng.join(', ')}` : '', expire.length ? `Date de validité manquante ou proche : ${expire.map(e=>e.nom).join(', ')}` : ''].filter(Boolean).join(' · '), a:`Faire signer la charte et le quiz dans l'app.`});
   const miss = []; for (let d = new Date(fromIso+'T12:00:00'); d < now; d.setDate(d.getDate()+1)) { const iso = d.toISOString().slice(0,10); if (iso >= M.services[0].date && !M.services.some(s => s.date === iso)) miss.push(iso); }
   if (miss.length) todo.push({l:'info', t:`${miss.length} jour${miss.length>1?'s':''} sans rapport PDJ`, d:miss.map(d => `${dow(d)} ${dd(d)}`).join(', '), a:`Si le PDJ est servi ces jours-là, il doit aussi passer par l'app (preuve des contrôles).`});
+  // prestataires : recommandations ouvertes, passage nuisibles trop ancien
+  const recoOuv = (M.recos || []).filter(r => r.cle && !r.cloture);
+  if (recoOuv.length) todo.push({l:'warn', t:`${recoOuv.length} recommandation${recoOuv.length>1?'s':''} de prestataire sans suite notée`, d:recoOuv.map(r => `${esc(r.prestataire)} du ${dd(r.date)}/${r.date.slice(2,4)} : ${esc(r.lieu || r.zone)}, ${esc(r.texte)}`).join(' · '), a:`Faire le nécessaire, puis noter la suite donnée et la date dans l'onglet « Prestataires – recommandations » du registre (fiche 08).`});
+  const nuis = (M.interventions || []).filter(x => /nuisible/i.test(x.domaine));
+  if (nuis.length) { const age = Math.round((now - new Date(nuis[0].date + 'T12:00:00')) / 864e5);
+    if (age > 90) todo.push({l:'warn', t:`Dernier rapport nuisibles : il y a ${age} jours`, d:`Dernier passage enregistré : ${esc(nuis[0].prestataire)}, le ${dd(nuis[0].date)}/${nuis[0].date.slice(0,4)}.`, a:`Vérifier avec le prestataire si un passage a eu lieu depuis, demander le rapport et l'ajouter au registre.`}); }
   todo.push({l:'bad', t:`Allergènes : aucun suivi`, d:`Point critique n°2 du dossier AFSCA. Ni matrice, ni vérification à chaque changement de produit dans l'app.`, a:`Créer la matrice des produits du buffet × 14 allergènes et l'affichage FR/NL (fiche 06).`});
   const ord = {bad:0, warn:1, info:2};
   todo.sort((a,b) => ord[a.l] - ord[b.l]);
@@ -473,6 +491,30 @@ function render(){
     </div></details>`; }).join('');
   $('foot1').textContent = `Source : registre « Registre PDJ & hygiène — AABD » rempli par l'app. Services d'essai exclus.`;
 }
+
+// ───────── Prestataires (toutes dates) ─────────
+function renderPresta(){
+  const I = M.interventions || [], R = M.recos || [];
+  if (!I.length && !R.length) return;
+  $('prsec').hidden = false;
+  const auj = new Date(M.today + 'T12:00:00');
+  const fr = iso => `${dd(iso)}/${iso.slice(0,4)}`;
+  const dom = {}; I.forEach(x => { (dom[x.domaine || 'Autre'] = dom[x.domaine || 'Autre'] || []).push(x); });
+  $('prStat').innerHTML = Object.entries(dom).map(([d, arr]) => {
+    const last = arr[0], age = Math.round((auj - new Date(last.date + 'T12:00:00')) / 864e5);
+    const an = arr.filter(x => (auj - new Date(x.date + 'T12:00:00')) / 864e5 <= 365).length;
+    const l = /nuisible/i.test(d) ? (age > 90 ? 'warn' : 'ok') : 'neutre';
+    return `<div class="stat ${l}"><span class="lab">${esc(d)} · ${esc(last.prestataire)}</span><span class="big">${dd(last.date)}</span><span class="why">Dernier passage le ${fr(last.date)}, il y a ${age} jour${age>1?'s':''}. ${an} passage${an>1?'s':''} sur 12 mois.${last.constat ? ' ' + esc(last.constat) : ''}</span></div>`;
+  }).join('');
+  $('prTab').innerHTML = `<thead><tr><th>Date</th><th>Domaine</th><th>Prestataire</th><th>Type</th><th>Constat</th><th>Signé par</th><th>Rapport</th></tr></thead><tbody>` +
+    I.map(x => `<tr><td class="num">${fr(x.date)}</td><td>${esc(x.domaine)}</td><td>${esc(x.prestataire)}${x.technicien ? `<br><span class="muted">${esc(x.technicien)}</span>` : ''}</td><td>${esc(x.type)}</td><td${x.note ? ` title="${esc('Note du technicien : « ' + x.note + ' »')}"` : ''}>${esc(x.constat || x.note)}${x.produits ? `<br><span class="muted">${esc(x.produits)}</span>` : ''}</td><td>${esc(x.contact)}</td><td>${/^https:\/\//.test(x.rapport || '') ? `<a href="${esc(x.rapport)}" target="_blank" rel="noopener">PDF ↗</a>` : '–'}</td></tr>`).join('') + '</tbody>';
+  if (!R.length) { $('recoBox').hidden = true; return; }
+  const ouv = R.filter(r => !r.cloture), act = ouv.filter(r => r.cle);
+  $('recoNote').textContent = `${ouv.length} ouverte${ouv.length>1?'s':''}, dont ${act.length} demandant une action, ${R.length - ouv.length} clôturée${R.length - ouv.length>1?'s':''}. Les rapports reprennent les recommandations tant que le prestataire ne les a pas clôturées : noter la suite donnée dans le registre.`;
+  $('recoTab').innerHTML = `<thead><tr><th>Date</th><th>Prestataire</th><th>Où</th><th>Recommandation</th><th>Suite donnée</th><th>État</th></tr></thead><tbody>` +
+    R.slice().sort((a,b) => (!!a.cloture - !!b.cloture) || (b.cle - a.cle) || (a.date < b.date ? 1 : -1)).map(r => `<tr><td class="num">${fr(r.date)}</td><td>${esc(r.prestataire)}${r.ref ? `<br><span class="muted">Réf. ${esc(r.ref)}</span>` : ''}</td><td>${esc(r.zone)}${r.lieu ? `<br><span class="muted">${esc(r.lieu)}</span>` : ''}</td><td>${esc(r.texte)}</td><td>${r.suite ? esc(r.suite) : '<span class="muted">–</span>'}</td><td>${r.cloture ? `<span class="tag ok">Clôturée ${dd(r.cloture)}</span>` : r.cle ? '<span class="tag warn">Action requise</span>' : '<span class="tag none">Pour info</span>'}</td></tr>`).join('') + '</tbody>';
+}
+renderPresta();
 
 // QR code et impression : seulement dans la version installée (Apps Script)
 if (M.url) {
