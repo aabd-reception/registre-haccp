@@ -120,6 +120,11 @@ details>div{padding:0 16px 16px;display:grid;gap:8px;font-size:.95rem}
 .btn.ghost{background:transparent;color:var(--accent)}
 @media (max-width:560px){.qr{grid-template-columns:1fr}}
 footer{font-size:.88rem;color:var(--muted);border-top:1px solid var(--line);padding-top:16px;display:grid;gap:6px}
+.pdfmob{display:none}
+@media screen and (max-width:720px){
+  #prTab .pdfmob{display:block;width:max-content;margin-top:6px;padding:7px 12px;border:1px solid currentColor;border-radius:8px;font-weight:700;text-decoration:none;white-space:nowrap}
+  #prTab th:last-child,#prTab td:last-child{display:none} #prTab td:nth-child(5){min-width:250px}
+}
 @media print{
   :root{--bg:#fff}
   .seg,.btn,.noprint{display:none!important}
@@ -507,7 +512,7 @@ function renderPresta(){
     return `<div class="stat ${l}"><span class="lab">${esc(d)} · ${esc(last.prestataire)}</span><span class="big">${dd(last.date)}</span><span class="why">Dernier passage le ${fr(last.date)}, il y a ${age} jour${age>1?'s':''}. ${an} passage${an>1?'s':''} sur 12 mois.${last.constat ? ' ' + esc(last.constat) : ''}</span></div>`;
   }).join('');
   $('prTab').innerHTML = `<thead><tr><th>Date</th><th>Domaine</th><th>Prestataire</th><th>Type</th><th>Constat</th><th>Signé par</th><th>Rapport</th></tr></thead><tbody>` +
-    I.map(x => `<tr><td class="num">${fr(x.date)}</td><td>${esc(x.domaine)}</td><td>${esc(x.prestataire)}${x.technicien ? `<br><span class="muted">${esc(x.technicien)}</span>` : ''}</td><td>${esc(x.type)}</td><td${x.note ? ` title="${esc('Note du technicien : « ' + x.note + ' »')}"` : ''}>${esc(x.constat || x.note)}${x.produits ? `<br><span class="muted">${esc(x.produits)}</span>` : ''}</td><td>${esc(x.contact)}</td><td>${/^https:\/\//.test(x.rapport || '') ? `<a href="${esc(x.rapport)}" target="_blank" rel="noopener">PDF ↗</a>` : '–'}</td></tr>`).join('') + '</tbody>';
+    I.map(x => `<tr><td class="num">${fr(x.date)}${/^https:\/\//.test(x.rapport || '') ? `<a class="pdfmob" href="${esc(x.rapport)}" target="_blank" rel="noopener">PDF ↗</a>` : ''}</td><td>${esc(x.domaine)}</td><td>${esc(x.prestataire)}${x.technicien ? `<br><span class="muted">${esc(x.technicien)}</span>` : ''}</td><td>${esc(x.type)}</td><td${x.note ? ` title="${esc('Note du technicien : « ' + x.note + ' »')}"` : ''}>${esc(x.constat || x.note)}${x.produits ? `<br><span class="muted">${esc(x.produits)}</span>` : ''}</td><td>${esc(x.contact)}</td><td>${/^https:\/\//.test(x.rapport || '') ? `<a href="${esc(x.rapport)}" target="_blank" rel="noopener">PDF ↗</a>` : '–'}</td></tr>`).join('') + '</tbody>';
   if (!R.length) { $('recoBox').hidden = true; return; }
   const ouv = R.filter(r => !r.cloture), act = ouv.filter(r => r.cle);
   $('recoNote').textContent = `${ouv.length} ouverte${ouv.length>1?'s':''}, dont ${act.length} demandant une action, ${R.length - ouv.length} clôturée${R.length - ouv.length>1?'s':''}. Les rapports reprennent les recommandations tant que le prestataire ne les a pas clôturées : noter la suite donnée dans le registre.`;
