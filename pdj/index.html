@@ -122,8 +122,8 @@ details>div{padding:0 16px 16px;display:grid;gap:8px;font-size:.95rem}
 footer{font-size:.88rem;color:var(--muted);border-top:1px solid var(--line);padding-top:16px;display:grid;gap:6px}
 .pdfmob{display:none}
 @media screen and (max-width:720px){
-  #prTab .pdfmob{display:block;width:max-content;margin-top:6px;padding:7px 12px;border:1px solid currentColor;border-radius:8px;font-weight:700;text-decoration:none;white-space:nowrap}
-  #prTab th:last-child,#prTab td:last-child{display:none} #prTab td:nth-child(5){min-width:250px}
+  .pdfmob{display:block;width:max-content;margin-top:6px;padding:7px 12px;border:1px solid currentColor;border-radius:8px;font-weight:700;text-decoration:none;white-space:nowrap}
+  #prTab th:last-child,#prTab td:last-child,#journal th:last-child,#journal td:last-child{display:none} #prTab td:nth-child(5){min-width:250px}
 }
 @media print{
   :root{--bg:#fff}
@@ -485,7 +485,7 @@ function render(){
     if (s.nbEcarts) return '<span class="tag warn">Écarts</span>';
     return nb >= 28 && s.nbNonRealise === 0 ? '<span class="tag ok">Conforme</span>' : `<span class="tag none">Incomplet ${nb}/28</span>`; };
   $('journal').innerHTML = `<thead><tr><th>Service</th><th>État</th><th>Responsable</th><th>Réservés</th><th>Consommés</th><th>Facturés</th><th>Diff.</th><th>Écarts</th><th>Non fait</th><th>Rapport</th></tr></thead><tbody>` +
-    S.slice().reverse().map(s => `<tr><td class="num">${dow(s.date)} ${dd(s.date)}</td><td>${status(s)}</td><td>${esc(s.resp)}</td><td class="n">${nf(s.reserves)}</td><td class="n">${nf(s.consommes)}</td><td class="n">${nf(s.factures)}</td><td class="n">${diffVal(s) ? `<span class="tag warn">${signe(diffVal(s))}</span>` : '0'}</td><td class="n">${nf(s.nbEcarts)}</td><td class="n">${nf(s.nbNonRealise)}</td><td>${s.rapport ? `<a href="${esc(s.rapport)}" target="_blank" rel="noopener">PDF ↗</a>` : '–'}</td></tr>`).join('') + '</tbody>';
+    S.slice().reverse().map(s => `<tr><td class="num">${dow(s.date)} ${dd(s.date)}${s.rapport ? `<a class="pdfmob" href="${esc(s.rapport)}" target="_blank" rel="noopener">PDF ↗</a>` : ''}</td><td>${status(s)}</td><td>${esc(s.resp)}</td><td class="n">${nf(s.reserves)}</td><td class="n">${nf(s.consommes)}</td><td class="n">${nf(s.factures)}</td><td class="n">${diffVal(s) ? `<span class="tag warn">${signe(diffVal(s))}</span>` : '0'}</td><td class="n">${nf(s.nbEcarts)}</td><td class="n">${nf(s.nbNonRealise)}</td><td>${s.rapport ? `<a href="${esc(s.rapport)}" target="_blank" rel="noopener">PDF ↗</a>` : '–'}</td></tr>`).join('') + '</tbody>';
   $('jdetails').innerHTML = S.slice().reverse().filter(s => s.nbEcarts || s.nbNonRealise).map(s => {
     const ec = E.filter(e => e.sid === s.id);
     return `<details><summary>${dow(s.date)} ${dd(s.date)} · ${s.nbEcarts} écart${s.nbEcarts>1?'s':''}, ${s.nbNonRealise} point${s.nbNonRealise>1?'s':''} non fait${s.nbNonRealise>1?'s':''}</summary><div>
